@@ -1,0 +1,35 @@
+// Multiplies two n x n matrices, with and without threads.
+fn main() {
+  let n = 700;
+  let a = [0.0; n * n];
+  let b = [0.0; n * n];
+  parallel for i in 0..n * n {
+    a[i] = float(i % 7);
+    b[i] = float(i % 5);
+  }
+
+  let start = now();
+  let c = [0.0; n * n];
+  for i in 0..n {
+    for k in 0..n {
+      for j in 0..n { c[i * n + j] += a[i * n + k] * b[k * n + j]; }
+    }
+  }
+  let ordinary = now() - start;
+
+  start = now();
+  let d = [0.0; n * n];
+  parallel for i in 0..n {
+    for k in 0..n {
+      for j in 0..n { d[i * n + j] += a[i * n + k] * b[k * n + j]; }
+    }
+  }
+  let threaded = now() - start;
+
+  let different = 0;
+  parallel for i in 0..n * n reduce(+: different) {
+    if c[i] != d[i] { different += 1; }
+  }
+  print("ordinary:", ordinary, "parallel:", threaded, "speedup:", ordinary / threaded);
+  print("different elements:", different);
+}

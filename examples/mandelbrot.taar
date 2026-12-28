@@ -1,0 +1,33 @@
+// Counts how many points of a grid are inside the Mandelbrot set.
+fn steps(cx: float, cy: float, limit: int) -> int {
+  let x = 0.0;
+  let y = 0.0;
+  let n = 0;
+  while n < limit && x * x + y * y <= 4.0 {
+    let next = x * x - y * y + cx;
+    y = 2.0 * x * y + cy;
+    x = next;
+    n += 1;
+  }
+  return n;
+}
+
+fn main() {
+  let width = 1200;
+  let height = 800;
+  let limit = 1000;
+  let image = [0; width * height];
+  let inside = 0;
+
+  let start = now();
+  parallel for y in 0..height reduce(+: inside) {
+    for x in 0..width {
+      let cx = float(x) / float(width) * 3.0 - 2.0;
+      let cy = float(y) / float(height) * 2.0 - 1.0;
+      image[y * width + x] = steps(cx, cy, limit);   // every y writes its own row
+      if image[y * width + x] == limit { inside += 1; }
+    }
+  }
+  print("inside:", inside);
+  print("seconds:", now() - start);
+}
