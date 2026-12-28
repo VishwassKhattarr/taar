@@ -1,0 +1,2 @@
+// every iteration calls it
+fn g(a: [int]) { a[0] = 1; } fn h(a: [int]) { g(a); } fn main() { let a = [0; 9]; parallel for i in 0..9 { h(a); } }

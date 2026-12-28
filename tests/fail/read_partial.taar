@@ -1,0 +1,2 @@
+// cannot be read inside
+fn main() { let s = 0; let a = [0; 9]; parallel for i in 0..9 reduce(+: s) { s += 1; a[i] = s; } }

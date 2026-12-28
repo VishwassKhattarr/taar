@@ -1,0 +1,2 @@
+// not updated the way
+fn main() { let s = 0; parallel for i in 0..9 reduce(max: s) { s += 1; } }

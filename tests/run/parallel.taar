@@ -1,0 +1,31 @@
+fn work(x: int) -> int {
+  let t = 0;
+  parallel for j in 0..x % 5 reduce(+: t) { t += j; }   // nested, runs on one thread
+  return t;
+}
+fn main() {
+  let n = 100000;
+  let a = [0; 2 * n];
+  parallel for i in 0..n { a[2 * i] = i; a[2 * i + 1] = work(i); }
+  let sum = 5;
+  let low = 1000000;
+  parallel for i in 0..len(a) reduce(+: sum, min: low) { sum += a[i]; low = min(low, a[i] - 3); }
+  print(sum, low);
+
+  let w = 30;
+  let m = [0; w * w];
+  parallel for y in 0..w { for x in 0..w { let at = y * w + x; m[at] = y - x; } }
+  print(m[0], m[w * w - 1], m[5 * w + 2]);
+
+  let harmonic = 0.0;
+  let product = 1.0;
+  parallel for i in 1..100001 reduce(+: harmonic, *: product) {
+    harmonic += 1.0 / float(i);
+    product *= 1.0 + 1.0 / float(i);
+  }
+  print(harmonic, product);
+  for round in 0..300 { let c = 0; parallel for i in 0..10 reduce(+: c) { c += round; } if c != 10 * round { print("wrong"); } }
+  let nothing = 4;
+  parallel for i in 9..2 reduce(+: nothing) { nothing += 1; }
+  print(nothing);
+}

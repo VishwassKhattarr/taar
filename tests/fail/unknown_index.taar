@@ -1,0 +1,2 @@
+// cannot prove
+fn main() { let a = [0; 9]; let b = [0; 9]; parallel for i in 0..9 { a[b[i]] = i; } }

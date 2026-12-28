@@ -1,0 +1,7 @@
+fn main() {
+  let a = [0; 4];
+  let i = 3;
+  a[i] = 1;
+  print(a[3]);
+  a[i + 1] = 2;
+}

@@ -1,0 +1,20 @@
+fn main() {
+  let n = 200000;
+  let is_prime = [true; n];
+  is_prime[0] = false;
+  is_prime[1] = false;
+  let p = 2;
+  while p * p < n {
+    if is_prime[p] {
+      // The compiler cannot prove p != 0, so this loop has to stay ordinary.
+      for k in p..(n - 1) / p + 1 { is_prime[k * p] = false; }
+    }
+    p += 1;
+  }
+  let count = 0;
+  let largest = 0;
+  parallel for i in 0..n reduce(+: count, max: largest) {
+    if is_prime[i] { count += 1; largest = max(largest, i); }
+  }
+  print(count, largest);
+}

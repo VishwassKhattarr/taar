@@ -1,0 +1,2 @@
+// help: add reduce(+: s)
+fn main() { let s = 0; parallel for i in 0..9 { s += i; } }

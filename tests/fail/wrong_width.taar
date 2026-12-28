@@ -1,0 +1,2 @@
+// cannot prove
+fn main() { let w = 3; let h = 4; let a = [0; 12]; parallel for y in 0..h { for x in 0..h { a[y * w + x] = 1; } } }

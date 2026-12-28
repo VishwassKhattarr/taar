@@ -1,0 +1,2 @@
+// passed twice
+fn g(a: [int], b: [int]) { a[0] = b[0]; } fn main() { let a = [0; 9]; g(a, a); }

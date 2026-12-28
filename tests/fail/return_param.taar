@@ -1,0 +1,2 @@
+// cannot return its own array
+fn g(a: [int]) -> [int] { return a; } fn main() { }

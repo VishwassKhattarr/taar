@@ -1,0 +1,24 @@
+fn squares(n: int) -> [int] {
+  let out = [0; n];
+  for i in 0..n { out[i] = i * i; }
+  return out;
+}
+fn fill(a: [int], v: int) { for i in 0..len(a) { a[i] = v; } }
+fn early(n: int) -> int {
+  let a = [n; 10];
+  if n > 5 { let b = [1; 3]; return a[0] + b[0]; }
+  return a[9];
+}
+fn main() {
+  let s = squares(6);
+  s[2] += 100;
+  s[3] *= 2;
+  s[4] -= 1;
+  for i in 0..len(s) { print(s[i]); }
+  fill(s, 7);
+  print(s[0], s[5], len(s), early(9), early(2));
+  // Would use about 8 GB if arrays were not freed.
+  let total = 0;
+  for i in 0..1000 { let big = [i; 1000000]; total += big[999999]; }
+  print(total);
+}

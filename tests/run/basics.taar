@@ -1,0 +1,19 @@
+fn gcd(a: int, b: int) -> int {
+  while b != 0 { let r = a % b; a = b; b = r; }
+  return a;
+}
+fn sign(x: int) -> int {
+  if x > 0 { return 1; } else if x < 0 { return -1; } else { return 0; }
+}
+fn noisy(b: bool) -> bool { print("called"); return b; }
+fn main() {
+  print(2 + 3 * 4 - 10 / 3, (2 + 3) * 4, 10 - 4 - 3);
+  print(-7 / 2, -7 % 2, 7 / -1);
+  print(gcd(48, 36), sign(-5), sign(0), sign(9));
+  print(1.5 * 2.0, sqrt(16.0), int(3.99), int(-3.99), float(7) / 2.0);
+  print(min(3, -2), max(1.5, 0.5));
+  if false && noisy(true) { print("no"); }
+  if true || noisy(true) { print("yes"); }
+  print(!true, 1 < 2, 2.0 >= 3.0, true == false);
+  for i in 3..3 { print("never"); }
+}
