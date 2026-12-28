@@ -85,7 +85,7 @@ Median times on 2 CPU cores. The C version was built with `clang -O2`.
 
 | Program | C, 1 thread | Taar, 1 thread | Taar, 2 threads |
 |---|---|---|---|
-| Mandelbrot, 1200 x 800 | 0.59 s | 0.58 s | 0.32 s |
+| Mandelbrot, 1200 x 800 | 0.60 s | 0.61 s | 0.33 s |
 | Matrix multiply, 700 x 700 | not measured | 0.110 s | 0.077 s |
 
 ## Limits

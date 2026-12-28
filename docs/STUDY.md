@@ -1,6 +1,6 @@
 # Study guide: Taar
 
-About 1,900 lines of C++ and C. Read them in the order the compiler runs.
+About 2,150 lines of C++ and C. Read them in the order the compiler runs.
 
 | Order | File | What it does | Rewrite it? |
 |---|---|---|---|
