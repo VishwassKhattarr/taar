@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taar: a language that refuses data races</title>
+<meta name="description" content="Edit a parallel loop and watch the Taar compiler accept or refuse it, live in your browser.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect y='4' width='16' height='8' rx='2' fill='%235b2bb5'/></svg>">
+<style>
+:root { --bg:#f6f4fa; --ink:#221a33; --soft:#635b75; --line:#d5cfe2; --field:#fff; --accent:#5b2bb5; --bad:#b3261e; --good:#17693f; --mono:ui-monospace,"Cascadia Code",Consolas,Menlo,monospace; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width:1240px; margin:0 auto; padding:28px 24px 40px; }
+h1 { font-size:34px; line-height:1.15; letter-spacing:-.02em; margin:0 0 6px; }
+header p { margin:0 0 20px; max-width:66ch; color:var(--soft); }
+.panes { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; }
+.bar { display:flex; align-items:center; gap:8px; min-height:44px; margin-bottom:8px; }
+label { font-weight:600; }
+select, .tabs button { font:inherit; color:inherit; min-height:44px; padding:8px 12px; background:transparent; border:1px solid var(--line); border-radius:6px; }
+select { background:var(--field); flex:1; min-width:0; }
+.tabs { gap:0; }
+.tabs button { border:0; border-bottom:3px solid transparent; border-radius:0; cursor:pointer; color:var(--soft); }
+.tabs button[aria-selected=true] { border-color:var(--accent); color:var(--ink); font-weight:600; }
+:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+.edit { position:relative; display:flex; height:min(60vh,540px); background:var(--field); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.edit pre, textarea { margin:0; font:14px/1.6 var(--mono); padding:14px 0; }
+#nums { width:46px; padding-right:12px; text-align:right; color:#8a83a0; user-select:none; overflow:hidden; flex:none; }
+#nums b { color:#fff; background:var(--bad); display:inline-block; padding:0 5px; margin-right:-5px; border-radius:3px; }
+textarea { flex:1; min-width:0; padding-right:14px; border:0; outline:0; resize:none; background:transparent; color:inherit; white-space:pre; overflow:auto; tab-size:2; }
+.edit:focus-within { border-color:var(--accent); }
+.out { height:min(60vh,540px); overflow:auto; background:#1e1730; color:#ece7f7; border-radius:8px; padding:16px 18px; }
+.out pre { margin:0; font:14px/1.6 var(--mono); white-space:pre; }
+#result pre { white-space:pre-wrap; overflow-wrap:break-word; }
+.verdict { font-size:22px; font-weight:650; line-height:1.3; margin:0 0 12px; }
+.no { color:#ff9c91; } .yes { color:#8fe0b3; }
+.out p { margin:16px 0 0; color:#c6bedb; max-width:60ch; }
+footer { margin-top:24px; padding-top:16px; border-top:1px solid var(--line); color:var(--soft); }
+footer p { max-width:78ch; margin:0 0 10px; }
+a { color:var(--accent); }
+@media (max-width:820px) { main { padding:20px 16px 32px; } h1 { font-size:27px; } .panes { grid-template-columns:minmax(0,1fr); } .edit,.out { height:44vh; } textarea { font-size:16px; } #nums { font-size:16px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Taar: a language that refuses data races</h1>
+    <p>A <code>parallel for</code> runs its loop on several threads. The compiler allows it only when it can prove that no two iterations touch the same element. Edit the code to try it.</p>
+  </header>
+  <div class="panes">
+    <section aria-label="Program">
+      <div class="bar"><label for="pick">Example</label><select id="pick"></select></div>
+      <div class="edit"><pre id="nums" aria-hidden="true"></pre><textarea id="src" aria-label="Taar program" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea></div>
+    </section>
+    <section aria-label="Compiler output">
+      <div class="bar tabs" role="tablist">
+        <button role="tab" id="tab-result" aria-controls="result" aria-selected="true">Result</button>
+        <button role="tab" id="tab-ir" aria-controls="ir" aria-selected="false" tabindex="-1">LLVM IR</button>
+      </div>
+      <div class="out" id="result" role="tabpanel" aria-labelledby="tab-result" tabindex="0" aria-live="polite"><pre>Loading the compiler…</pre></div>
+      <div class="out" id="ir" role="tabpanel" aria-labelledby="tab-ir" tabindex="0" hidden><pre></pre></div>
+    </section>
+  </div>
+  <footer>
+    <p>This page runs the real compiler, up to the LLVM IR it generates. It does not run your program: for that, build Taar on your computer, where clang turns the IR into a native program.</p>
+    <p>It refuses anything it cannot prove safe, so some safe loops are refused too. <a href="https://github.com/VishwassKhattarr/taar">Code on GitHub</a></p>
+  </footer>
+</main>
+<script src="taarc.js"></script>
+<script>
+const EXAMPLES = {
+'Race: reads its neighbour': `// Iteration i reads what iteration i - 1 writes.
+fn main() {
+  let n = 1000;
+  let a = [1; n];
+  parallel for i in 1..n {
+    a[i] = a[i - 1] + 1;
+  }
+  print(a[n - 1]);
+}
+`,
+'Fixed: writes to a second array': `// Reading a is safe, because nobody writes to it.
+fn main() {
+  let n = 1000;
+  let a = [1; n];
+  let b = [0; n];
+  parallel for i in 1..n {
+    b[i] = a[i - 1] + 1;
+  }
+  print(b[n - 1]);
+}
+`,
+'Race: shared total': `// Two threads can add to total at the same time.
+fn main() {
+  let total = 0;
+  parallel for i in 0..1000 {
+    total += i;
+  }
+  print(total);
+}
+`,
+'Fixed: reduce': `// Every thread adds up its own part, then the parts are combined.
+fn main() {
+  let total = 0;
+  parallel for i in 0..1000 reduce(+: total) {
+    total += i;
+  }
+  print(total);
+}
+`,
+'Even and odd elements': `// Writes touch even elements and reads touch odd ones, so they never meet.
+// Change 2 * i + 1 to 2 * i + 2 and see what happens.
+fn main() {
+  let a = [1; 2000];
+  parallel for i in 0..999 {
+    a[2 * i] = a[2 * i + 1];
+  }
+  print(a[0]);
+}
+`,
+'Race hidden in a function': `// The loop looks harmless, but every call writes a[0].
+fn mark(a: [int]) {
+  a[0] = 1;
+}
+
+fn main() {
+  let a = [0; 9];
+  parallel for i in 0..9 {
+    mark(a);
+  }
+  print(a[0]);
+}
+`,
+'Mandelbrot, row by row': `// Counts how many points of a grid are inside the Mandelbrot set.
+fn steps(cx: float, cy: float, limit: int) -> int {
+  let x = 0.0;
+  let y = 0.0;
+  let n = 0;
+  while n < limit && x * x + y * y <= 4.0 {
+    let next = x * x - y * y + cx;
+    y = 2.0 * x * y + cy;
+    x = next;
+    n += 1;
+  }
+  return n;
+}
+
+fn main() {
+  let width = 1200;
+  let height = 800;
+  let limit = 1000;
+  let image = [0; width * height];
+  let inside = 0;
+  parallel for y in 0..height reduce(+: inside) {
+    for x in 0..width {
+      let cx = float(x) / float(width) * 3.0 - 2.0;
+      let cy = float(y) / float(height) * 2.0 - 1.0;
+      image[y * width + x] = steps(cx, cy, limit);   // every y writes its own row
+      if image[y * width + x] == limit { inside += 1; }
+    }
+  }
+  print("inside:", inside);
+}
+`,
+'Which loops could be parallel?': `// None of these loops is parallel yet. The compiler checks each one.
+fn main() {
+  let a = [0; 100];
+  let b = [0; 100];
+  for i in 0..100 { a[i] = i * i; }
+  for i in 1..100 { b[i] = b[i - 1] + a[i]; }
+  for i in 0..50 { a[2 * i] = b[i]; }
+  print(b[99]);
+}
+`};
+const $ = id => document.getElementById(id), src = $('src');
+let M = null, lines = [], timer;
+const load = async () => { M = await createTaar({ print: s => lines.push(s), printErr: s => lines.push(s) }); };
+function run(flag) {
+  lines = [];
+  M.FS.writeFile('program.taar', src.value);
+  const code = M.ccall('taar_run', 'number', ['string'], [flag]);
+  return { code, text: lines.join('\n') };
+}
+function show(cls, verdict, text, note) {
+  const box = $('result'); box.textContent = '';
+  const add = (tag, c, t) => { const e = document.createElement(tag); if (c) e.className = c; e.textContent = t; box.append(e); };
+  add('h2', 'verdict ' + cls, verdict);
+  if (text) add('pre', '', text);
+  if (note) add('p', '', note);
+}
+function numbers(bad) {
+  const n = src.value.split('\n').length; $('nums').textContent = '';
+  for (let i = 1; i <= n; i++) { const e = document.createElement(i === bad ? 'b' : 'span'); e.textContent = i; $('nums').append(e, '\n'); }
+  $('nums').scrollTop = src.scrollTop;
+}
+async function compile() {
+  if (!M) return;
+  try {
+    const r = run('--ir'), ir = $('ir').firstElementChild;
+    if (r.code) {
+      const at = r.text.match(/--> program\.taar:(\d+):/);
+      numbers(at ? +at[1] : 0);
+      const race = /^error: data race/.test(r.text);
+      show('no', race ? 'Refused: data race' : 'Does not compile', r.text);
+      ir.textContent = 'No IR, because the program does not compile.';
+    } else {
+      numbers(0);
+      ir.textContent = r.text;
+      const loops = run('--suggest').text.replace(/program\.taar:(\d+): for/g, 'line $1, for');
+      const parallel = /\bparallel\s+for\b/.test(src.value.replace(/\/\/.*/g, ''));
+      show('yes', parallel ? 'Accepted: no data races' : 'Compiled', loops ? 'Loops that are not parallel:\n\n' + loops : '',
+        parallel ? 'The same program gives the same answer on any number of threads.' : '');
+    }
+  } catch (e) {
+    M = null; numbers(0);
+    show('no', 'The compiler stopped', '', 'This program was too much for the browser version. Change it to try again.');
+    await load();
+  }
+}
+src.oninput = () => { numbers(0); clearTimeout(timer); timer = setTimeout(compile, 250); };
+src.onscroll = () => { $('nums').scrollTop = src.scrollTop; };
+for (const name in EXAMPLES) $('pick').add(new Option(name));
+const choose = () => { src.value = EXAMPLES[$('pick').value]; src.scrollTop = src.scrollLeft = 0; numbers(0); compile(); };
+$('pick').onchange = choose;
+const tabs = ['result', 'ir'];
+const tab = t => tabs.forEach(n => { $(n).hidden = n !== t; $('tab-' + n).setAttribute('aria-selected', n === t); $('tab-' + n).tabIndex = n === t ? 0 : -1; });
+tabs.forEach((n, i) => {
+  $('tab-' + n).onclick = () => tab(n);
+  $('tab-' + n).onkeydown = e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const o = tabs[1 - i]; tab(o); $('tab-' + o).focus(); } };
+});
+load().then(choose).catch(() => show('no', 'Could not start', '', 'Please try a recent Chrome, Edge, Firefox or Safari.'));
+</script>
+</body>
+</html>

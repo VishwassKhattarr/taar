@@ -4,6 +4,8 @@ A small compiled language that **refuses to compile data races**. Written in C++
 
 *Taar* (तार) means *thread* or *wire* in Hindi.
 
+**[Try it in your browser](https://vishwasskhattarr.github.io/taar/)**
+
 ```
 parallel for i in 1..n {
   a[i] = a[i - 1] + 1;
@@ -59,6 +61,8 @@ cmake -S . -B build && cmake --build build
 ./build/taarc examples/matrix.taar --suggest
 TAAR_THREADS=1 ./mandelbrot                       # choose the number of threads
 ```
+
+The browser playground is in `web/`. `web/build.sh` compiles the whole compiler to WebAssembly.
 
 ## How it works
 
